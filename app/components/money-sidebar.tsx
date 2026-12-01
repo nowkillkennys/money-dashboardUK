@@ -13,12 +13,8 @@ import {
   ArrowDownUp,
   Wallet,
   Target,
-  PiggyBank,
   Settings,
   LogOut,
-  ChevronLeft,
-  ChevronRight,
-  Home,
   Eye,
   EyeOff,
   TrendingUp,
@@ -34,48 +30,30 @@ import {
   Menu,
 } from "lucide-react";
 
-const navSections = [
-  {
-    label: "Overview",
-    items: [{ href: "/", label: "Overview", icon: LayoutDashboard }],
-  },
-  {
-    label: "Everyday money",
-    items: [
-      { href: "/income", label: "Income", icon: Wallet },
-      { href: "/expenses", label: "Expenses", icon: ArrowDownUp },
-      { href: "/accounts", label: "Accounts", icon: PiggyBank },
-      { href: "/credit-cards", label: "Credit Cards", icon: CreditCard },
-      { href: "/debts", label: "All Debts", icon: Scale },
-      { href: "/subscriptions", label: "Subscriptions", icon: Receipt },
-    ],
-  },
-  {
-    label: "Plan & grow",
-    items: [
-      { href: "/stocks", label: "Investments", icon: TrendingUp },
-      { href: "/goals", label: "Goals", icon: Target },
-      { href: "/reports", label: "Reports", icon: BarChart3 },
-    ],
-  },
-  {
-    label: "Tools",
-    items: [
-      { href: "/reconcile", label: "Reconcile", icon: Scale },
-      { href: "/chat", label: "AI Assistant", icon: MessageSquare },
-      { href: "/settings", label: "Settings", icon: Settings },
-    ],
-  },
+// A flat list of pill tabs, not grouped sections — Money Dashboard's actual
+// nav was a single row of tabs, not a categorised sidebar. This app covers
+// more ground than theirs did (debt tracking, reconciliation), so the row
+// scrolls horizontally on narrower desktop widths rather than hiding items.
+const navItems = [
+  { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/income", label: "Income", icon: Wallet },
+  { href: "/expenses", label: "Expenses", icon: ArrowDownUp },
+  { href: "/accounts", label: "Accounts", icon: Wallet },
+  { href: "/credit-cards", label: "Credit Cards", icon: CreditCard },
+  { href: "/debts", label: "All Debts", icon: Scale },
+  { href: "/subscriptions", label: "Subscriptions", icon: Receipt },
+  { href: "/stocks", label: "Investments", icon: TrendingUp },
+  { href: "/goals", label: "Goals", icon: Target },
+  { href: "/reports", label: "Reports", icon: BarChart3 },
+  { href: "/reconcile", label: "Reconcile", icon: Scale },
+  { href: "/chat", label: "AI Assistant", icon: MessageSquare },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function MoneySidebar({
-  collapsed,
-  setCollapsed,
   demoMode = false,
   routeBase = "",
 }: {
-  collapsed: boolean;
-  setCollapsed: (v: boolean) => void;
   demoMode?: boolean;
   routeBase?: string;
 }) {
@@ -87,14 +65,11 @@ export function MoneySidebar({
   const isDark = (resolvedTheme ?? "dark") === "dark";
   const remapHref = (href: string) =>
     routeBase ? `${routeBase}${href === "/" ? "" : href}` : href;
-  const mappedNavSections = navSections.map((section) => ({
-    ...section,
-    items: section.items.map((item) => ({ ...item, href: remapHref(item.href) })),
-  }));
+  const mappedNavItems = navItems.map((item) => ({ ...item, href: remapHref(item.href) }));
   const mobileNavItems = [
     { href: remapHref("/"), label: "Home", icon: LayoutDashboard },
     { href: remapHref("/expenses"), label: "Expenses", icon: ArrowDownUp },
-    { href: remapHref("/accounts"), label: "Accounts", icon: PiggyBank },
+    { href: remapHref("/accounts"), label: "Accounts", icon: Wallet },
     { href: remapHref("/stocks"), label: "Invest", icon: TrendingUp },
   ];
 
@@ -193,7 +168,7 @@ export function MoneySidebar({
       <DialogContent
         showCloseButton={false}
         aria-describedby={undefined}
-        className="money-more-sheet md:hidden"
+        className="money-more-sheet"
       >
         <div className="mb-2 flex items-center justify-between px-1">
           <DialogTitle className="text-lg">Explore Money</DialogTitle>
@@ -284,156 +259,71 @@ export function MoneySidebar({
         </div>
       </DialogContent>
 
-      {/* Desktop sidebar */}
-      <aside
+      {/* Desktop top nav — a slim bar + a row of pill tabs, replacing the old
+          sidebar. Money Dashboard's own chrome is edge-to-edge with no
+          persistent side rail; this is the same idea, sized for this app's
+          larger feature set. */}
+      <header
         data-tour="sidebar"
-        className={cn(
-          "fixed inset-y-0 left-0 z-40 hidden h-screen shrink-0 flex-col border-r border-border-subtle bg-[var(--sidebar-bg)] backdrop-blur-xl transition-all duration-200 md:flex",
-          collapsed ? "w-20" : "w-64"
-        )}
+        className="sticky top-0 z-40 hidden border-b border-border-subtle bg-[var(--sidebar-bg)] backdrop-blur-xl md:block"
       >
-        <div
-          className={cn(
-            "relative flex items-center gap-3 px-4 py-6",
-            collapsed ? "justify-center" : "justify-between"
-          )}
-        >
-          <Link
-            href={remapHref("/") as any}
-            className={cn("flex min-w-0 items-center gap-3", collapsed && "justify-center")}
-            title={collapsed ? "Money" : undefined}
-          >
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-text-primary text-bg-main shadow-sm">
-              <Menu className="h-5 w-5" />
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3 sm:px-8 lg:px-10 xl:px-12">
+          <Link href={remapHref("/") as any} className="flex min-w-0 shrink-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-text-primary text-bg-main shadow-sm">
+              <Menu className="h-4.5 w-4.5" />
             </span>
-            {!collapsed && (
-              <span className="min-w-0">
-                <span className="block text-base font-semibold tracking-[-0.03em] text-text-primary">
-                  Money
-                </span>
-                <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-text-secondary">
-                  Personal finance
-                </span>
-              </span>
-            )}
+            <span className="text-base font-semibold tracking-[-0.03em] text-text-primary">
+              Money
+            </span>
           </Link>
-          <button
-            onClick={() => setCollapsed(!collapsed)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={cn(
-              "rounded-full p-2 text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
-              collapsed &&
-                "absolute -right-3 top-8 border border-border-subtle bg-[var(--card-bg)] shadow-sm"
-            )}
-          >
-            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-          </button>
-        </div>
-
-        <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-2">
-          {mappedNavSections.map((section) => (
-            <div key={section.label} className="space-y-1">
-              {!collapsed && (
-                <p className="px-3 pb-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-text-secondary/70">
-                  {section.label}
-                </p>
-              )}
-              {section.items.map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  item.href === "/" || item.href === routeBase
-                    ? pathname === item.href
-                    : pathname.startsWith(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href as any}
-                    aria-current={isActive ? "page" : undefined}
-                    className={cn(
-                      "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
-                      isActive
-                        ? "bg-text-primary text-bg-main shadow-sm"
-                        : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
-                      collapsed && "justify-center px-0"
-                    )}
-                    title={collapsed ? item.label : undefined}
-                  >
-                    <Icon className="h-4 w-4 flex-shrink-0" />
-                    {!collapsed && <span>{item.label}</span>}
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
-        </nav>
-
-        <div className="mx-3 space-y-1 border-t border-border-subtle py-4">
-          <button
-            onClick={() => setTheme(isDark ? "light" : "dark")}
-            className={cn(
-              "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-text-secondary transition hover:bg-bg-elevated hover:text-text-primary",
-              collapsed && "justify-center px-0"
-            )}
-            title={collapsed ? "Toggle Theme" : undefined}
-          >
-            <Sun className="hidden h-4 w-4 flex-shrink-0 dark:block" />
-            <Moon className="h-4 w-4 flex-shrink-0 dark:hidden" />
-            {!collapsed && <span>Theme</span>}
-          </button>
-          <button
-            data-tour="balance-toggle"
-            onClick={toggleBalances}
-            className={cn(
-              "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-text-secondary transition hover:bg-bg-elevated hover:text-text-primary",
-              collapsed && "justify-center px-0"
-            )}
-            title={collapsed ? (showBalances ? "Hide Balances" : "Show Balances") : undefined}
-          >
-            {showBalances ? (
-              <Eye className="h-4 w-4 flex-shrink-0" />
+          {/* Theme/balance toggles and search live in MoneyToolbar, rendered
+              just below this header — not duplicated here. */}
+          <div className="flex items-center gap-1.5">
+            {demoMode ? (
+              <Link
+                href="/"
+                className="rounded-full p-2 text-text-secondary transition hover:bg-bg-elevated hover:text-text-primary"
+                aria-label="Exit Demo"
+              >
+                <LogOut className="h-4 w-4" />
+              </Link>
             ) : (
-              <EyeOff className="h-4 w-4 flex-shrink-0" />
+              <button
+                onClick={() => signOut()}
+                aria-label="Sign Out"
+                className="rounded-full p-2 text-text-secondary transition hover:bg-bg-elevated hover:text-text-primary"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
             )}
-            {!collapsed && <span>{showBalances ? "Hide Balances" : "Show Balances"}</span>}
-          </button>
-          <Link
-            href="/"
-            className={cn(
-              "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-text-secondary transition hover:bg-bg-elevated hover:text-text-primary",
-              collapsed && "justify-center px-0"
-            )}
-            title={collapsed ? "Back to Site" : undefined}
-          >
-            <Home className="h-4 w-4 flex-shrink-0" />
-            {!collapsed && <span>Back to Site</span>}
-          </Link>
-          {demoMode ? (
-            <Link
-              href="/"
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-text-secondary transition hover:bg-bg-elevated hover:text-text-primary",
-                collapsed && "justify-center px-0"
-              )}
-              title={collapsed ? "Exit Demo" : undefined}
-            >
-              <LogOut className="h-4 w-4 flex-shrink-0" />
-              {!collapsed && <span>Exit Demo</span>}
-            </Link>
-          ) : (
-            <button
-              onClick={() => signOut()}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-text-secondary transition hover:bg-red-500/10 hover:text-red-400",
-                collapsed && "justify-center px-0"
-              )}
-              title={collapsed ? "Sign Out" : undefined}
-            >
-              <LogOut className="h-4 w-4 flex-shrink-0" />
-              {!collapsed && <span>Sign Out</span>}
-            </button>
-          )}
+          </div>
         </div>
-      </aside>
+        <nav className="mx-auto flex max-w-[1400px] gap-1.5 overflow-x-auto px-4 pb-3 sm:px-8 lg:px-10 xl:px-12">
+          {mappedNavItems.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              item.href === "/" || item.href === routeBase
+                ? pathname === item.href
+                : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href as any}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "flex flex-shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition",
+                  isActive
+                    ? "bg-text-primary text-bg-main shadow-sm"
+                    : "bg-bg-elevated text-text-secondary hover:text-text-primary"
+                )}
+              >
+                <Icon className="h-3.5 w-3.5 flex-shrink-0" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </header>
     </Dialog>
   );
 }

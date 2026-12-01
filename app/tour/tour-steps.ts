@@ -21,7 +21,7 @@ export const demoTourSteps: Tour[] = [
         icon: "📊",
         title: "Navigation",
         content:
-          "Use the sidebar (desktop) or bottom tab bar (mobile) to access " +
+          "Use the tabs up top (desktop) or bottom tab bar (mobile) to access " +
           "all features — income, expenses, stocks, goals, AI chat, and more.",
         selector: "[data-tour='nav-anchor']",
         side: "bottom",
@@ -35,7 +35,7 @@ export const demoTourSteps: Tour[] = [
         title: "Privacy Mode",
         content:
           "Hide or show all monetary values with the eye icon " +
-          "in the sidebar (desktop) or the More menu (mobile).",
+          "up top (desktop) or the More menu (mobile).",
         selector: "[data-tour='privacy-anchor']",
         side: "bottom",
         showControls: true,

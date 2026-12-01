@@ -9,9 +9,7 @@ import { MoneyToolbar } from "./money-toolbar";
 import { MoneySidebar } from "./money-sidebar";
 import { VoiceTransaction } from "./voice-transaction";
 import { useMoneyData } from "../hooks/use-money-data";
-import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 function NotConfigured() {
@@ -74,18 +72,6 @@ function AuthGateInner({
   routeBase?: string;
 }) {
   const { authenticated, loading, configured, username, credentialsMode } = useAuth();
-  const [sidebarCollapsed, updateSidebarCollapsed] = useState(false);
-  useEffect(() => {
-    try {
-      updateSidebarCollapsed(localStorage.getItem("money-sidebar-collapsed") === "true");
-    } catch {}
-  }, []);
-  const setSidebarCollapsed = (value: boolean) => {
-    updateSidebarCollapsed(value);
-    try {
-      localStorage.setItem("money-sidebar-collapsed", String(value));
-    } catch {}
-  };
 
   if (!demoMode && !configured) {
     return <NotConfigured />;
@@ -105,18 +91,8 @@ function AuthGateInner({
 
   return (
     <div className="min-h-screen bg-bg-main">
-      <MoneySidebar
-        collapsed={sidebarCollapsed}
-        setCollapsed={setSidebarCollapsed}
-        demoMode={demoMode}
-        routeBase={routeBase}
-      />
-      <main
-        className={cn(
-          "min-h-screen transition-all duration-200",
-          sidebarCollapsed ? "md:ml-20" : "md:ml-64"
-        )}
-      >
+      <MoneySidebar demoMode={demoMode} routeBase={routeBase} />
+      <main className="min-h-screen">
         {demoMode && process.env.NEXT_PUBLIC_UK_DEMO_ONLY === "true" && (
           <div
             role="note"
