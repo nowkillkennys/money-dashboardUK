@@ -27,7 +27,7 @@ import {
   X,
   Scale,
   MessageSquare,
-  Menu,
+  Equal,
 } from "lucide-react";
 
 // A flat list of pill tabs, not grouped sections — Money Dashboard's actual
@@ -270,7 +270,7 @@ export function MoneySidebar({
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3 sm:px-8 lg:px-10 xl:px-12">
           <Link href={remapHref("/") as any} className="flex min-w-0 shrink-0 items-center gap-2.5">
             <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-text-primary text-bg-main shadow-sm">
-              <Menu className="h-4.5 w-4.5" />
+              <Equal className="h-4.5 w-4.5" />
             </span>
             <span className="text-base font-semibold tracking-[-0.03em] text-text-primary">
               Money

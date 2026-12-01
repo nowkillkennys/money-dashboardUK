@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useAuth } from "./auth-provider";
-import { Lock, KeyRound, Delete, Loader2, Menu, ShieldCheck } from "lucide-react";
+import { Lock, KeyRound, Delete, Loader2, Equal, ShieldCheck } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 
@@ -25,7 +25,7 @@ export function CredentialsLoginForm({
       <div className="money-surface w-full max-w-md p-8">
         <div className="mb-6 flex items-center gap-3">
           <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-text-primary text-bg-main">
-            <Menu className="h-5 w-5" />
+            <Equal className="h-5 w-5" />
           </span>
           <p className="text-sm font-medium text-text-secondary">Money · Private local dashboard</p>
         </div>
@@ -213,7 +213,7 @@ function PinLoginForm() {
         <div className="relative hidden min-h-[640px] flex-col justify-between overflow-hidden bg-text-primary p-10 text-bg-main lg:flex">
           <div className="relative z-10 flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-bg-main text-text-primary">
-              <Menu className="h-5 w-5" />
+              <Equal className="h-5 w-5" />
             </span>
             <div>
               <p className="text-base font-semibold tracking-[-0.03em]">Money</p>
@@ -240,7 +240,7 @@ function PinLoginForm() {
           <div className="mx-auto w-full max-w-xs">
             <div className="mb-8">
               <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-text-primary text-bg-main lg:hidden">
-                <Menu className="h-6 w-6" />
+                <Equal className="h-6 w-6" />
               </div>
               <div className="mb-5 hidden h-11 w-11 items-center justify-center rounded-full bg-bg-elevated text-accent-purple lg:flex">
                 <Icon className="h-5 w-5" />
