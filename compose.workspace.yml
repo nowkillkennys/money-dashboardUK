@@ -61,6 +61,31 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on: [workspace]
+  # Same image as `workspace`, but the only service with a path to the
+  # internet — bank-sync/catalog-sync need outbound HTTPS, which the
+  # browser-facing `workspace` container deliberately doesn't have (it
+  # stays on the internal-only `private` network). No ingress route here;
+  # a host-level scheduler calls it directly over loopback.
+  sync:
+    extends:
+      service: workspace
+    environment:
+      WORKSPACE_MODE: authenticated
+      UK_DEMO_ONLY: "false"
+      WORKSPACE_ORIGIN: http://127.0.0.1:13022
+      WORKSPACE_AUTH_DATABASE_URL: ${WORKSPACE_AUTH_DATABASE_URL}
+      WORKSPACE_DATABASE_URL: ${WORKSPACE_DATABASE_URL}
+      WORKSPACE_SECRETS_KEY: ${WORKSPACE_SECRETS_KEY}
+      WORKSPACE_CRON_SECRET: ${WORKSPACE_CRON_SECRET}
+      ENABLE_BANKING_APPLICATION_ID: ${ENABLE_BANKING_APPLICATION_ID:-}
+      ENABLE_BANKING_PRIVATE_KEY: ${ENABLE_BANKING_PRIVATE_KEY:-}
+      TZ: Europe/London
+    ports: [127.0.0.1:13024:3000]
+    networks: [private, egress]
+    mem_limit: 512m
+    depends_on:
+      db:
+        condition: service_healthy
   db-test:
     profiles: [test]
     extends:
@@ -82,6 +107,7 @@ services:
       WORKSPACE_ADMIN_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db-test:5432/workspace
       WORKSPACE_AUTH_DATABASE_URL: postgresql://auth_service:${WORKSPACE_AUTH_PASSWORD}@db-test:5432/workspace
       WORKSPACE_DATABASE_URL: postgresql://workspace_app:${WORKSPACE_APP_PASSWORD}@db-test:5432/workspace
+      WORKSPACE_SECRETS_KEY: ${WORKSPACE_SECRETS_KEY}
     networks: [private]
     depends_on:
       db-test:
@@ -120,6 +146,7 @@ networks:
   private:
     internal: true
   edge: {}
+  egress: {} # only `sync` attaches here — outbound internet, no inbound route
 volumes:
   workspace-data: {}
   workspace-test-data: {}

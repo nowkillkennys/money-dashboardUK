@@ -16,6 +16,7 @@ import {
 import { deleteMainCard } from "./main-card-deletion";
 import { orderingFields, executeOrderingCommand } from "./main-ordering";
 import { goalFields, executeGoalCommand } from "./main-goals";
+import { bankSyncFields, executeBankSyncCommand } from "./main-bank-sync";
 import { preferenceFields, executePreferenceCommand } from "./main-preferences";
 import { investmentFields, executeInvestmentCommand } from "./main-investments";
 import { londonCivilDate } from "../money/uk-locale";
@@ -56,6 +57,8 @@ const tables = [
   "money_credit_card_charges",
   "money_credit_card_payments",
   "money_net_worth_snapshots",
+  "money_bank_connections",
+  "money_bank_connection_accounts",
 ] as const;
 export function readMainTable(owner: string, table: string): Promise<any[]> {
   if (!tables.includes(table as any)) throw new HttpError(400, "Unsupported table");
@@ -124,6 +127,7 @@ export async function executeMainCommand(
     ...goalFields,
     ...preferenceFields,
     ...investmentFields,
+    ...bankSyncFields,
     bank: ["name", "type", "starting_balance", "position", "color", "archived"],
     transaction: [
       "type",
@@ -179,13 +183,14 @@ export async function executeMainCommand(
     input.action !== "card.payment"
   )
     throw new HttpError(400, "Refund links require a card payment command");
+  allowed.reconciliation = reconciliationFields;
+  const category = typeof input.action === "string" ? input.action.split(".")[0] : "";
   if (
+    category === "transaction" &&
     ("allocations" in input || "account_versions" in input) &&
     input.action !== "transaction.create"
   )
     throw new HttpError(400, "Allocations require a new income entry");
-  allowed.reconciliation = reconciliationFields;
-  const category = typeof input.action === "string" ? input.action.split(".")[0] : "";
   if (!Object.prototype.hasOwnProperty.call(allowed, category))
     throw new HttpError(400, "Unsupported command");
   if (Object.keys(input).some((k) => ![...common, ...(allowed[category] ?? [])].includes(k)))
@@ -222,8 +227,19 @@ export async function executeMainCommand(
     await c.query("INSERT INTO workspace_features(owner_id) VALUES($1) ON CONFLICT DO NOTHING", [
       owner,
     ]);
-    const flags = (await c.query("SELECT manual FROM workspace_features FOR UPDATE")).rows[0];
-    if (!flags.manual) throw new HttpError(403, "Manual input is disabled");
+    const flags = (
+      await c.query("SELECT manual, bank_sync, catalog_sync FROM workspace_features FOR UPDATE")
+    ).rows[0];
+    // Automated sync has its own on/off switches, independent of "manual" —
+    // disabling hand-entry shouldn't also silently stop background imports,
+    // and vice versa.
+    if (category === "sync") {
+      if (!flags.bank_sync) throw new HttpError(403, "Bank sync is disabled");
+    } else if (category === "bnpl_purchase") {
+      if (!flags.catalog_sync) throw new HttpError(403, "Catalog sync is disabled");
+    } else if (!flags.manual) {
+      throw new HttpError(403, "Manual input is disabled");
+    }
     if (input.currency && input.currency !== "GBP")
       throw new HttpError(400, "This workspace uses GBP");
     const extension =
@@ -236,7 +252,8 @@ export async function executeMainCommand(
       (await executeGoalCommand(c, owner, input)) ??
       (await executePreferenceCommand(c, owner, input)) ??
       (await executeInvestmentCommand(c, owner, input)) ??
-      (await executeOrderingCommand(c, owner, input));
+      (await executeOrderingCommand(c, owner, input)) ??
+      (await executeBankSyncCommand(c, owner, input));
     if (extension) {
       const result = {
         id: extension.id,
