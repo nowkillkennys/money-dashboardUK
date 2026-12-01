@@ -118,3 +118,19 @@ The reconciliation picker only offers active GBP accounts, matching the existing
 ## Reconciliation action refresh follow-up
 
 A duplicate merge/delete/keep-both advances the bank account version. The page now refreshes main data after the committed command so another search uses the updated cached version. If that read or the session preview fails, the page explicitly says the action was saved and asks for a reload; it does not report the committed financial action as failed. The command receipt and returned session result remain intact. Fresh TypeScript compilation and production image build passed. No schema or financial-record changes were made during verification. Runtime tests remain paused.
+
+## Test pause lifted — 26 November 2026
+
+The user explicitly lifted the testing pause ("would it be better to resume the tests? I'll let you decide"). Resuming found four real bugs in the previously build-only-verified restorations (a React ref-during-render violation, a field-name collision wrongly blocking `allocation.*` commands, stale e2e teardown lists missing newer `money_*` tables, and a stale pre-"Incomplete"-state test assertion). All fixed and reverified: 108 unit, 101 Postgres, 55 browser tests green. Runtime tests are no longer paused; a future pause would need to be stated explicitly again.
+
+## Open Banking sync scaffolding — 1 December 2026
+
+Enable Banking (free "Restricted Production" AIS access, personal-use, no FCA registration needed for that tier) was researched and chosen over TrueLayer (free tier discontinued) and GoCardless Bank Account Data (closed to new signups). Read-only scaffolding built and unit-tested against documented API shapes and mocked responses — no application has been registered yet, so nothing has run against a live Enable Banking endpoint. No payment-initiation code exists anywhere in this slice. See docs/uk/bank-sync-setup.md for what's built, what's verified, and the remaining steps that need the account owner (registering an application, confirming Aqua/Capital One coverage, applying migration 012 to the main database, wiring up a host scheduler).
+
+## Visual restyle toward Money Dashboard — 1 December 2026
+
+The user wants the app to look like the real (defunct) Money Dashboard, close match, applied globally. Done at the token level: accent colors (blue/purple → green), self-hosted Nunito Sans (their confirmed actual typeface), and the logo mark (black rounded-square with a three-bar glyph) across the sidebar and login screen; the real authenticated sign-in screen had no styling at all before this and was rebuilt using the existing Button/Input components. Deliberately not done: page-by-page layout changes to match specific Money Dashboard screens (budget progress bars, bills schedule view, analytics breakdown, etc.) — the user has now made this the next goal, explicitly excluding the Investments section from that effort.
+
+## Published to origin/main — 1 December 2026
+
+Three commits pushed directly to `main` on explicit request: the test-resumption bug fixes, the Enable Banking scaffolding, and the visual restyle. Fast-forward, no divergence from origin. Working tree was clean before pushing; `.uk-work/` (all generated secrets) stayed gitignored throughout.
