@@ -105,7 +105,7 @@ function AuthGateInner({
         {credentialsMode && (
           <div
             role="note"
-            className="border-b border-border-subtle bg-bg-elevated px-4 py-2 text-center text-xs text-text-secondary"
+            className="px-4 py-1.5 text-center text-[11px] text-text-secondary/70"
           >
             Signed in as {username} · Private local data · AI, voice and external connections
             disabled

@@ -300,7 +300,6 @@ export function MoneySidebar({
         </div>
         <nav className="mx-auto flex max-w-[1400px] gap-1.5 overflow-x-auto px-4 pb-3 sm:px-8 lg:px-10 xl:px-12">
           {mappedNavItems.map((item) => {
-            const Icon = item.icon;
             const isActive =
               item.href === "/" || item.href === routeBase
                 ? pathname === item.href
@@ -311,13 +310,12 @@ export function MoneySidebar({
                 href={item.href as any}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex flex-shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition",
+                  "flex-shrink-0 rounded-full px-5 py-2.5 text-[15px] font-semibold transition",
                   isActive
                     ? "bg-text-primary text-bg-main shadow-sm"
                     : "bg-bg-elevated text-text-secondary hover:text-text-primary"
                 )}
               >
-                <Icon className="h-3.5 w-3.5 flex-shrink-0" />
                 {item.label}
               </Link>
             );

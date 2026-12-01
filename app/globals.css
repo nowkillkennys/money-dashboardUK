@@ -661,12 +661,12 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .money-content { animation: money-enter 220ms ease-out; }
 .money-content :is(h1,h2,h3) { text-wrap: balance; }
 .money-content :is(td, .money-stat) { font-variant-numeric: tabular-nums; }
-.money-page-header h1 { font-size: clamp(1.9rem, 3vw, 2.6rem); letter-spacing: -.045em; }
+.money-page-header h1 { font-size: clamp(2.1rem, 3.6vw, 3.1rem); font-weight: 700; letter-spacing: -.045em; }
 .money-page-header p { max-width: 42rem; line-height: 1.65; }
 .money-stat > div > div > p:first-child { text-transform: none; letter-spacing: 0; font-size: .8rem; font-weight: 500; }
 .money-stat { box-shadow: 0 1px 3px rgb(0 0 0 / .025); }
 .money-stat:hover { transform: none; }
-.money-toolbar { border-bottom: 1px solid var(--border-subtle); }
+.money-toolbar { }
 .money-tool-button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 50px; color: var(--text-secondary); }
 .money-tool-button:hover { background: var(--bg-elevated); color: var(--text-primary); }
 .money-skip-link { position: fixed; top: -100px; left: 1rem; z-index: 100; border-radius: 12px; padding: 12px 20px; background: var(--text-primary); color: var(--bg-main); }
