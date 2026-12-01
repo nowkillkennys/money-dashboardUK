@@ -11,6 +11,7 @@ import {
   HIDDEN_BALANCE,
   EmptyState,
   nowEST,
+  getCategoryColorHex,
 } from "../components/money-ui";
 import {
   BarChart3,
@@ -19,6 +20,7 @@ import {
   Loader2,
   Calendar,
   DollarSign,
+  Receipt,
 } from "lucide-react";
 import { useBalanceVisibility } from "../balance-visibility-provider";
 import {
@@ -72,6 +74,7 @@ export function ReportsContent() {
   const [selectedMonth, setSelectedMonth] = useState(
     `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`
   );
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   /* ---------------------------------------------------------------- */
   /*  Available years & months                                        */
@@ -160,9 +163,9 @@ export function ReportsContent() {
   }, [filteredTxs, view, baseCurrency, fx]);
 
   /* ---------------------------------------------------------------- */
-  /*  Top spending categories                                         */
+  /*  Spending categories (current period)                            */
   /* ---------------------------------------------------------------- */
-  const topCategories = useMemo(() => {
+  const categoryTotals = useMemo(() => {
     const map: Record<string, number> = {};
     for (const tx of filteredTxs) {
       if (tx.type !== "expense") continue;
@@ -171,9 +174,81 @@ export function ReportsContent() {
     }
     return Object.entries(map)
       .sort(([, a], [, b]) => b - a)
-      .slice(0, 8)
       .map(([name, amount]) => ({ name, amount }));
   }, [filteredTxs, baseCurrency, fx]);
+
+  const topCategories = useMemo(() => categoryTotals.slice(0, 8), [categoryTotals]);
+
+  // Falls back to the biggest category whenever the chosen one has no spend
+  // left in the current period (period change, category change, etc.).
+  const activeCategory =
+    selectedCategory && categoryTotals.some((c) => c.name === selectedCategory)
+      ? selectedCategory
+      : categoryTotals[0]?.name ?? null;
+
+  /* ---------------------------------------------------------------- */
+  /*  Breakdown: one category's spend, trend and recent transactions  */
+  /* ---------------------------------------------------------------- */
+  const breakdownTotal = useMemo(() => {
+    if (!activeCategory) return 0;
+    return categoryTotals.find((c) => c.name === activeCategory)?.amount ?? 0;
+  }, [categoryTotals, activeCategory]);
+
+  const breakdownRangeLabel = useMemo(() => {
+    if (view === "month") {
+      const monthIdx = parseInt(selectedMonth.slice(5, 7), 10) - 1;
+      const year = parseInt(selectedMonth.slice(0, 4), 10);
+      const lastDay = new Date(year, monthIdx + 1, 0).getDate();
+      return `1 ${MONTH_NAMES[monthIdx]} – ${lastDay} ${MONTH_NAMES[monthIdx]}`;
+    }
+    if (view === "year") return `1 Jan – 31 Dec ${selectedYear}`;
+    return "All time";
+  }, [view, selectedMonth, selectedYear]);
+
+  const breakdownTransactions = useMemo(() => {
+    if (!activeCategory) return [];
+    return filteredTxs
+      .filter((tx) => tx.type === "expense" && (tx.category || "Other") === activeCategory)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 6);
+  }, [filteredTxs, activeCategory]);
+
+  const breakdownTrend = useMemo(() => {
+    if (!activeCategory) return [];
+    const anchor =
+      view === "month" ? selectedMonth : `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
+    const [anchorYear, anchorMonth] = anchor.split("-").map((n) => parseInt(n, 10));
+    const months: { key: string; monthIdx: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      let y = anchorYear;
+      let mo = anchorMonth - i;
+      while (mo <= 0) {
+        mo += 12;
+        y -= 1;
+      }
+      months.push({ key: `${y}-${String(mo).padStart(2, "0")}`, monthIdx: mo - 1 });
+    }
+    const totals: Record<string, number> = {};
+    for (const mo of months) totals[mo.key] = 0;
+    for (const tx of transactions) {
+      if (tx.type !== "expense" || (tx.category || "Other") !== activeCategory) continue;
+      if (!isIncludedInMonthlyTotals(tx)) continue;
+      const key = tx.date.slice(0, 7);
+      if (!(key in totals)) continue;
+      const amt = convertCurrency(monthlyAmount(tx), tx.currency, baseCurrency, fx);
+      totals[key] += amt;
+    }
+    return months.map((mo) => ({
+      period: MONTH_NAMES[mo.monthIdx],
+      amount: totals[mo.key] ?? 0,
+    }));
+  }, [transactions, activeCategory, view, selectedMonth, currentYear, currentMonth, baseCurrency, fx]);
+
+  function shortDate(dateStr: string): string {
+    const day = parseInt(dateStr.slice(8, 10), 10);
+    const month = MONTH_NAMES[parseInt(dateStr.slice(5, 7), 10) - 1];
+    return `${day} ${month}`;
+  }
 
   /* ---------------------------------------------------------------- */
   /*  Summary stats                                                   */
@@ -279,8 +354,110 @@ export function ReportsContent() {
       />
       </div>
 
+      {/* Breakdown: one category at a time, Money Dashboard style */}
+      <div className="money-surface p-5 sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-text-secondary">
+          Breakdown
+        </p>
+
+        {!activeCategory ? (
+          <p className="mt-4 text-sm text-text-secondary">
+            No category spending in this period.
+          </p>
+        ) : (
+          <>
+            {/* Category chips */}
+            <div className="mt-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              {categoryTotals.map(({ name }) => (
+                <button
+                  key={name}
+                  onClick={() => setSelectedCategory(name)}
+                  className={`flex-shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                    name === activeCategory
+                      ? "border-transparent bg-accent-purple text-text-on-accent"
+                      : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+
+            <h2 className="mt-5 text-2xl font-semibold tracking-[-0.03em] text-text-primary">
+              {activeCategory}
+            </h2>
+            <p className="mt-1 text-sm text-text-secondary">{breakdownRangeLabel}</p>
+            <p className="mt-3 break-words text-[2.25rem] font-bold leading-none tracking-[-0.04em] text-text-primary sm:text-[2.75rem]">
+              {m(breakdownTotal)}
+            </p>
+
+            {/* Monthly trend */}
+            <div className="mt-6 h-[180px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={breakdownTrend}>
+                  <XAxis
+                    dataKey="period"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: CHART_AXIS_COLOR }}
+                  />
+                  <Tooltip
+                    contentStyle={CHART_TOOLTIP_STYLE}
+                    itemStyle={{ color: "var(--text-primary)" }}
+                    labelStyle={{ color: "var(--text-secondary)" }}
+                    cursor={{ fill: CHART_CURSOR }}
+                    formatter={(value) =>
+                      showBalances ? formatMoney(Number(value ?? 0), baseCurrency) : HIDDEN
+                    }
+                  />
+                  <Bar dataKey="amount" fill="var(--accent-purple)" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Recent transactions in this category */}
+            <div className="mt-6 border-t border-border-subtle pt-5">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-text-secondary">
+                Recent
+              </h3>
+              {breakdownTransactions.length === 0 ? (
+                <p className="text-sm text-text-secondary">
+                  No transactions for {activeCategory} in this period.
+                </p>
+              ) : (
+                <div className="space-y-1">
+                  {breakdownTransactions.map((tx) => (
+                    <div key={tx.id} className="money-row flex items-center gap-3 p-3">
+                      <div
+                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+                        style={{ backgroundColor: getCategoryColorHex(tx.category || "Other") }}
+                      >
+                        {tx.merchant ? (
+                          tx.merchant.trim().charAt(0).toUpperCase()
+                        ) : (
+                          <Receipt className="h-4 w-4" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-text-primary">
+                          {tx.merchant || "Uncategorized"}
+                        </p>
+                        <p className="text-xs text-text-secondary">{shortDate(tx.date)}</p>
+                      </div>
+                      <p className="flex-shrink-0 text-sm font-semibold text-text-primary">
+                        {m(convertCurrency(monthlyAmount(tx), tx.currency, baseCurrency, fx))}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
       {/* Summary cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title={`Income (${periodLabel})`}
           value={m(totalIncome)}

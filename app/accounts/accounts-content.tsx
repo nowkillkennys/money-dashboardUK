@@ -11,7 +11,6 @@ import {
   formatMoney,
   HIDDEN_BALANCE,
   EmptyState,
-  StatCard,
   todayEST,
 } from "../components/money-ui";
 import {
@@ -602,22 +601,26 @@ export function AccountsContent() {
         }
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <StatCard
-          title={`Current accounts total (≈ ${baseCurrency})`}
-          value={m(cashTotalBase)}
-          icon={<Wallet className="h-5 w-5" />}
-        />
-        <StatCard
-          title={`Investing Total (≈ ${baseCurrency})`}
-          value={m(investTotalBase)}
-          icon={<TrendingUp className="h-5 w-5" />}
-        />
-        <StatCard
-          title="Accounts"
-          value={accounts.length.toString()}
-          icon={<PiggyBank className="h-5 w-5" />}
-        />
+      <div className="money-surface mb-6 p-6 sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-text-secondary">
+          Net balance · All accounts
+        </p>
+        <p className="mt-2 text-4xl font-bold tracking-[-0.03em] text-text-primary sm:text-5xl">
+          {m(cashTotalBase + investTotalBase)}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm text-text-secondary">
+          <span className="inline-flex items-center gap-1.5">
+            <Wallet className="h-3.5 w-3.5" />
+            Current accounts <span className="font-semibold text-text-primary">{m(cashTotalBase)}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <TrendingUp className="h-3.5 w-3.5" />
+            Investing <span className="font-semibold text-text-primary">{m(investTotalBase)}</span>
+          </span>
+          <span>
+            {accounts.length} account{accounts.length !== 1 ? "s" : ""}
+          </span>
+        </div>
       </div>
 
       {accounts.length === 0 ? (
@@ -629,131 +632,149 @@ export function AccountsContent() {
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={orderedAccounts.map((a) => a.id)} strategy={rectSortingStrategy}>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {orderedAccounts.map((acct) => {
-                const bal = balances[acct.id] || 0;
-                const txCount = transactions.filter(
-                  (t) =>
-                    t.account_id === acct.id ||
-                    t.from_account_id === acct.id ||
-                    t.to_account_id === acct.id
-                ).length;
-                const fallbackClasses =
-                  acct.type === "investing"
-                    ? { icon: "bg-emerald-500/10 text-emerald-400", bar: "bg-emerald-500" }
-                    : { icon: "bg-accent-blue/10 text-accent-blue", bar: "bg-accent-blue" };
-                const colorClasses = cardColorClasses(acct.color, fallbackClasses);
+            <div className="space-y-6">
+              {(
+                [
+                  { key: "checking", label: "Current accounts" },
+                  { key: "investing", label: "Investing" },
+                ] as const
+              ).map((group) => {
+                const groupAccounts = orderedAccounts.filter((a) => a.type === group.key);
+                if (groupAccounts.length === 0) return null;
                 return (
-                  <SortableCard key={acct.id} id={acct.id}>
-                    {({ renderHandle }) => (
-                      <div
-                        className={`rounded-2xl border border-border-subtle bg-bg-secondary p-5 transition hover:border-accent-blue/30 ${acct.archived ? "opacity-60" : ""}`}
-                      >
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className={`flex h-10 w-10 items-center justify-center rounded-xl ${colorClasses.icon}`}
-                            >
-                              {acct.type === "investing" ? (
-                                <TrendingUp className="h-5 w-5" />
-                              ) : (
-                                <Wallet className="h-5 w-5" />
-                              )}
-                            </div>
-                            <div>
-                              <h3 className="text-sm font-semibold text-text-primary">
-                                {acct.name}
-                                {acct.archived && (
-                                  <span className="ml-2 rounded bg-bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-text-secondary">
-                                    Archived
-                                  </span>
-                                )}
-                              </h3>
-                              <p className="text-xs text-text-secondary capitalize">
-                                {acct.type} • {acct.currency}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            {renderHandle()}
-                            <button
-                              onClick={() => openEdit(acct)}
-                              className="rounded-lg p-1 text-text-secondary hover:bg-accent-blue/10 hover:text-accent-blue"
-                              aria-label="Edit"
-                              title="Edit"
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(acct.id, acct.name)}
-                              className="rounded-lg p-1 text-text-secondary hover:bg-red-500/10 hover:text-red-400"
-                              aria-label="Delete"
-                              title="Delete"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                        <div className="mt-4">
-                          <p className="text-2xl font-bold text-text-primary">
-                            {showBalances ? formatMoney(bal, acct.currency) : HIDDEN_BALANCE}
-                          </p>
-                          {(() => {
-                            // Pending CC payments for this account
-                            const pendingCC = creditCards
-                              .filter((c) => c.linked_account_id === acct.id)
-                              .reduce((sum, c) => {
-                                const ccBal = computeCreditCardBalance(
-                                  c.id,
-                                  creditCardCharges,
-                                  creditCardPayments,
-                                  c
-                                );
-                                return sum + (ccBal > 0 ? ccBal : 0);
-                              }, 0);
-                            const afterCC = bal - pendingCC;
-                            return showBalances && pendingCC > 0 ? (
-                              <div className="mt-1.5 flex items-center justify-between rounded-lg bg-yellow-500/5 px-2 py-1">
-                                <span className="text-[10px] text-text-secondary">
-                                  After CC payments
-                                </span>
-                                <span className="text-xs font-semibold text-yellow-400">
-                                  {formatMoney(afterCC, acct.currency)}
-                                </span>
+                  <section key={group.key}>
+                    <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.1em] text-text-secondary">
+                      {group.label}
+                    </h2>
+                    <div className="flex flex-col gap-3">
+                      {groupAccounts.map((acct) => {
+                        const bal = balances[acct.id] || 0;
+                        const isNegative = bal < 0;
+                        const txCount = transactions.filter(
+                          (t) =>
+                            t.account_id === acct.id ||
+                            t.from_account_id === acct.id ||
+                            t.to_account_id === acct.id
+                        ).length;
+                        const fallbackClasses =
+                          acct.type === "investing"
+                            ? { icon: "bg-emerald-500/10 text-emerald-400", bar: "bg-emerald-500" }
+                            : { icon: "bg-accent-blue/10 text-accent-blue", bar: "bg-accent-blue" };
+                        const colorClasses = cardColorClasses(acct.color, fallbackClasses);
+                        return (
+                          <SortableCard key={acct.id} id={acct.id}>
+                            {({ renderHandle }) => (
+                              <div
+                                className={`money-surface money-interactive-surface overflow-hidden ${acct.archived ? "opacity-60" : ""}`}
+                              >
+                                <div className="flex items-center gap-3 p-4 sm:p-5">
+                                  <div
+                                    className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full ${colorClasses.icon}`}
+                                  >
+                                    {acct.type === "investing" ? (
+                                      <TrendingUp className="h-5 w-5" />
+                                    ) : (
+                                      <Wallet className="h-5 w-5" />
+                                    )}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <h3 className="truncate text-sm font-semibold text-text-primary">
+                                      {acct.name}
+                                      {acct.archived && (
+                                        <span className="ml-2 rounded bg-bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-text-secondary">
+                                          Archived
+                                        </span>
+                                      )}
+                                    </h3>
+                                    <p className="truncate text-xs text-text-secondary">
+                                      {acct.type === "investing" ? "Investing" : "Current account"} •{" "}
+                                      {acct.currency}
+                                    </p>
+                                  </div>
+                                  <div className="flex-shrink-0 text-right">
+                                    <p
+                                      className={`text-lg font-bold sm:text-xl ${isNegative ? "text-accent-pink" : "text-text-primary"}`}
+                                    >
+                                      {showBalances ? formatMoney(bal, acct.currency) : HIDDEN_BALANCE}
+                                    </p>
+                                    {(() => {
+                                      // Pending CC payments for this account
+                                      const pendingCC = creditCards
+                                        .filter((c) => c.linked_account_id === acct.id)
+                                        .reduce((sum, c) => {
+                                          const ccBal = computeCreditCardBalance(
+                                            c.id,
+                                            creditCardCharges,
+                                            creditCardPayments,
+                                            c
+                                          );
+                                          return sum + (ccBal > 0 ? ccBal : 0);
+                                        }, 0);
+                                      const afterCC = bal - pendingCC;
+                                      return showBalances && pendingCC > 0 ? (
+                                        <p className="mt-0.5 text-[10px] text-text-secondary">
+                                          After CC: {formatMoney(afterCC, acct.currency)}
+                                        </p>
+                                      ) : null;
+                                    })()}
+                                  </div>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle px-4 py-2.5 sm:px-5">
+                                  <p className="text-xs text-text-secondary">
+                                    {txCount} transaction{txCount !== 1 ? "s" : ""}
+                                    {(acct.starting_balance ?? 0) > 0 && (
+                                      <>
+                                        {" "}
+                                        · Starting:{" "}
+                                        {showBalances
+                                          ? formatMoney(acct.starting_balance ?? 0, acct.currency)
+                                          : HIDDEN_BALANCE}
+                                      </>
+                                    )}
+                                  </p>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      onClick={() => loadLedger(acct.id)}
+                                      className="rounded-lg p-1.5 text-text-secondary hover:bg-accent-blue/10 hover:text-accent-blue"
+                                      aria-label="Ledger"
+                                      title="Ledger"
+                                    >
+                                      <BookOpen className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                      onClick={() => openCorrection(acct.id)}
+                                      className="rounded-lg p-1.5 text-text-secondary hover:bg-accent-purple/10 hover:text-accent-purple"
+                                      aria-label="Correct balance"
+                                      title="Correct balance"
+                                    >
+                                      <Check className="h-4 w-4" />
+                                    </button>
+                                    {renderHandle()}
+                                    <button
+                                      onClick={() => openEdit(acct)}
+                                      className="rounded-lg p-1.5 text-text-secondary hover:bg-accent-blue/10 hover:text-accent-blue"
+                                      aria-label="Edit"
+                                      title="Edit"
+                                    >
+                                      <Pencil className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                      onClick={() => handleDelete(acct.id, acct.name)}
+                                      className="rounded-lg p-1.5 text-text-secondary hover:bg-red-500/10 hover:text-red-400"
+                                      aria-label="Delete"
+                                      title="Delete"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                </div>
                               </div>
-                            ) : null;
-                          })()}
-                          <div className="mt-1 flex items-center justify-between">
-                            <p className="text-xs text-text-secondary">
-                              {txCount} transaction{txCount !== 1 ? "s" : ""}
-                            </p>
-                            {(acct.starting_balance ?? 0) > 0 && (
-                              <p className="text-xs text-text-secondary">
-                                Starting:{" "}
-                                {showBalances
-                                  ? formatMoney(acct.starting_balance ?? 0, acct.currency)
-                                  : HIDDEN_BALANCE}
-                              </p>
                             )}
-                          </div>
-                          <div className="mt-2 flex gap-2">
-                            <button
-                              onClick={() => loadLedger(acct.id)}
-                              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-border-subtle px-3 py-1.5 text-xs text-text-secondary transition hover:border-accent-blue hover:text-accent-blue"
-                            >
-                              <BookOpen className="h-3 w-3" /> Ledger
-                            </button>
-                            <button
-                              onClick={() => openCorrection(acct.id)}
-                              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-border-subtle px-3 py-1.5 text-xs text-text-secondary transition hover:border-accent-purple hover:text-accent-purple"
-                            >
-                              <Check className="h-3 w-3" /> Correct
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </SortableCard>
+                          </SortableCard>
+                        );
+                      })}
+                    </div>
+                  </section>
                 );
               })}
             </div>

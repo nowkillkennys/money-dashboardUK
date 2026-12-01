@@ -82,6 +82,31 @@ function daysUntil(dateStr: string): number {
   return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+/* Purely presentational: a short "31 May – 29 Jun"-style range covering the
+   next four weeks, used only as a schedule-style header above the lists. */
+function billsRangeLabel(): string {
+  const start = new Date();
+  const end = new Date();
+  end.setDate(end.getDate() + 29);
+  const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return `${fmt(start)} – ${fmt(end)}`;
+}
+
+function formatUkDate(dateStr: string): string {
+  return new Date(dateStr + "T00:00:00").toLocaleDateString("en-GB");
+}
+
+/* Rotating per-row accent palette for the small circular provider icon —
+   purely decorative, not tied to any real brand colour. */
+const ROW_ACCENTS = [
+  { bg: "bg-blue-500/15", text: "text-blue-600 dark:text-blue-400" },
+  { bg: "bg-violet-500/15", text: "text-violet-600 dark:text-violet-400" },
+  { bg: "bg-pink-500/15", text: "text-pink-600 dark:text-pink-400" },
+  { bg: "bg-orange-500/15", text: "text-orange-600 dark:text-orange-400" },
+  { bg: "bg-teal-500/15", text: "text-teal-600 dark:text-teal-400" },
+  { bg: "bg-indigo-500/15", text: "text-indigo-600 dark:text-indigo-400" },
+] as const;
+
 /* ------------------------------------------------------------------ */
 /*  Component                                                         */
 /* ------------------------------------------------------------------ */
@@ -589,10 +614,11 @@ export function SubscriptionsContent() {
     );
   }
 
-  const renderSubRow = (sub: Subscription) => {
+  const renderSubRow = (sub: Subscription, index: number) => {
     const days = daysUntil(sub.next_billing);
     const isOverdue = days < 0;
     const isSoon = days >= 0 && days <= 7;
+    const accent = ROW_ACCENTS[index % ROW_ACCENTS.length];
 
     return (
       <tr
@@ -603,29 +629,39 @@ export function SubscriptionsContent() {
       >
         <td className="px-4 py-3" data-field="merchant">
           {
-            <div className="flex max-w-[200px] items-center gap-1.5">
-              <span className="truncate font-medium text-text-primary" title={sub.name}>
-                {sub.name}
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${accent.bg} ${accent.text}`}
+              >
+                <CreditCard className="h-4 w-4" />
               </span>
-              {sub.category && (
-                <span className="shrink-0 rounded-full bg-accent-purple/20 px-2 py-0.5 text-[10px] font-medium text-accent-purple brightness-125">
-                  {sub.category}
-                </span>
-              )}
+              <div className="min-w-0">
+                <div className="flex max-w-[200px] items-center gap-1.5">
+                  <span className="truncate font-medium text-text-primary" title={sub.name}>
+                    {sub.name}
+                  </span>
+                  {sub.category && (
+                    <span className="shrink-0 rounded-full bg-accent-purple/20 px-2 py-0.5 text-[10px] font-medium text-accent-purple brightness-125">
+                      {sub.category}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-text-secondary">
+                  {frequencyLabel(sub.frequency)}
+                  {sub.is_active && (
+                    <span className="whitespace-nowrap">
+                      {" "}
+                      &middot; Renews on {formatUkDate(sub.next_billing)}
+                    </span>
+                  )}
+                </p>
+              </div>
             </div>
           }
         </td>
         <td className="px-4 py-3 text-right text-text-primary font-semibold" data-field="amount">
-          {
-            <>
-              {showBalances
-                ? formatMoney(sub.amount, sub.currency ?? baseCurrency)
-                : HIDDEN_BALANCE}
-              <span className="ml-1 text-[10px] font-normal text-text-secondary">
-                /{frequencyLabel(sub.frequency).toLowerCase()}
-              </span>
-            </>
-          }
+          {showBalances ? formatMoney(sub.amount, sub.currency ?? baseCurrency) : HIDDEN_BALANCE}
         </td>
         <td className="px-4 py-3 text-right text-text-secondary" data-field="note">
           {
@@ -855,12 +891,23 @@ export function SubscriptionsContent() {
         />
       ) : (
         <>
+          <p className="mb-3 px-1 text-xs font-semibold uppercase tracking-wide text-text-secondary">
+            {billsRangeLabel()}
+          </p>
+
           {/* Active subscriptions */}
           {activeSubs.length > 0 && (
-            <div className="mb-6">
-              <h2 className="mb-3 text-base font-semibold text-text-primary">
-                Active ({activeSubs.length})
-              </h2>
+            <details open className="money-disclosure">
+              <summary>
+                <span className="flex items-center gap-2">
+                  <Play className="h-4 w-4 text-accent-purple" />
+                  Upcoming
+                  <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-accent-purple/15 px-2 py-0.5 text-xs font-semibold text-accent-purple">
+                    {activeSubs.length}
+                  </span>
+                </span>
+                <span className="text-xs font-normal text-text-secondary">{m(totalMonthly)}/mo</span>
+              </summary>
               <div className="overflow-x-auto rounded-2xl border border-border-subtle">
                 <table className="money-ledger-list money-subscription-list w-full min-w-[500px] text-sm [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap">
                   <thead>
@@ -898,18 +945,26 @@ export function SubscriptionsContent() {
                       </th>
                     </tr>
                   </thead>
-                  <tbody>{sortSubs(activeSubs).map(renderSubRow)}</tbody>
+                  <tbody>
+                    {sortSubs(activeSubs).map((sub, i) => renderSubRow(sub, i))}
+                  </tbody>
                 </table>
               </div>
-            </div>
+            </details>
           )}
 
           {/* Inactive subscriptions */}
           {inactiveSubs.length > 0 && (
-            <div className="mb-6">
-              <h2 className="mb-3 text-base font-semibold text-text-secondary">
-                Paused ({inactiveSubs.length})
-              </h2>
+            <details open className="money-disclosure">
+              <summary>
+                <span className="flex items-center gap-2">
+                  <Pause className="h-4 w-4 text-text-secondary" />
+                  Paused
+                  <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-bg-elevated px-2 py-0.5 text-xs font-semibold text-text-secondary">
+                    {inactiveSubs.length}
+                  </span>
+                </span>
+              </summary>
               <div className="overflow-x-auto rounded-2xl border border-border-subtle">
                 <table className="money-ledger-list money-subscription-list w-full min-w-[500px] text-sm [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap">
                   <thead>
@@ -947,10 +1002,12 @@ export function SubscriptionsContent() {
                       </th>
                     </tr>
                   </thead>
-                  <tbody>{sortSubs(inactiveSubs).map(renderSubRow)}</tbody>
+                  <tbody>
+                    {sortSubs(inactiveSubs).map((sub, i) => renderSubRow(sub, i))}
+                  </tbody>
                 </table>
               </div>
-            </div>
+            </details>
           )}
         </>
       )}
