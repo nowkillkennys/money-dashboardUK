@@ -15,18 +15,31 @@ test.beforeAll(async () => {
   ]);
 });
 test.afterAll(async () => {
-  await admin.query("UPDATE money_transactions SET linked_charge_id=NULL WHERE user_id=$1", [
-    owner,
-  ]);
+  await admin.query(
+    "UPDATE money_transactions SET linked_charge_id=NULL, refund_of_transaction_id=NULL WHERE user_id=$1",
+    [owner]
+  );
   await admin.query(
     "UPDATE money_credit_card_charges SET linked_transaction_id=NULL WHERE user_id=$1",
+    [owner]
+  );
+  await admin.query(
+    "UPDATE money_credit_card_payments SET refund_of_transaction_id=NULL WHERE user_id=$1",
     [owner]
   );
   for (const table of [
     "money_command_journal",
     "money_command_receipts",
     "money_workspace_cards",
+    "money_dividends",
+    "money_holdings",
+    "money_goal_accounts",
+    "money_goals",
+    "money_allocation_plans",
     "money_subscriptions",
+    "money_push_subscriptions",
+    "money_notification_logs",
+    "money_net_worth_snapshots",
     "money_credit_card_payments",
     "money_transactions",
     "money_credit_card_charges",

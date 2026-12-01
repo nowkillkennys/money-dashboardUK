@@ -15,11 +15,16 @@ test.beforeAll(async () => {
   ]);
 });
 test.afterAll(async () => {
-  await admin.query("UPDATE money_transactions SET linked_charge_id=NULL WHERE user_id=$1", [
-    owner,
-  ]);
+  await admin.query(
+    "UPDATE money_transactions SET linked_charge_id=NULL, refund_of_transaction_id=NULL WHERE user_id=$1",
+    [owner]
+  );
   await admin.query(
     "UPDATE money_credit_card_charges SET linked_transaction_id=NULL WHERE user_id=$1",
+    [owner]
+  );
+  await admin.query(
+    "UPDATE money_credit_card_payments SET refund_of_transaction_id=NULL WHERE user_id=$1",
     [owner]
   );
   for (const table of [
@@ -34,6 +39,9 @@ test.afterAll(async () => {
     "money_goals",
     "money_allocation_plans",
     "money_subscriptions",
+    "money_push_subscriptions",
+    "money_notification_logs",
+    "money_net_worth_snapshots",
     "money_dividends",
     "money_holdings",
     "money_accounts",
@@ -138,7 +146,8 @@ test("native goals, schedules, preferences and investment records persist withou
   expect(data.balances[data.accounts[0].id]).toBe(1000);
   await navigateLoaded("/");
   await expect(page.getByText("Incomplete", { exact: true })).toBeVisible();
-  await expect(page.getByText(/known cash minus debts is/)).toContainText("£1,000.00");
+  await expect(page.getByText("Available cash", { exact: true })).toBeVisible();
+  await expect(page.getByText("£1,000.00", { exact: true })).toBeVisible();
   await navigateLoaded("/settings");
   await page.locator("#settings-personalization > summary").click();
   await page.getByLabel("Display Name", { exact: true }).fill("Synthetic preference");

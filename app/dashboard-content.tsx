@@ -288,7 +288,9 @@ export function DashboardContent({
   const { authenticated: snapshotAuthenticated, username: snapshotUsername } = useAuth();
   const snapshotIdentity = `${snapshotAuthenticated}:${snapshotUsername ?? ""}`;
   const snapshotIdentityRef = useRef(snapshotIdentity);
-  snapshotIdentityRef.current = snapshotIdentity;
+  useEffect(() => {
+    snapshotIdentityRef.current = snapshotIdentity;
+  }, [snapshotIdentity]);
   const snapshotAttempt = useRef<string | null>(null);
   const [snapshotNotice, setSnapshotNotice] = useState<string | null>(null);
   const [snapshotDay, setSnapshotDay] = useState(() => londonCivilDate());
