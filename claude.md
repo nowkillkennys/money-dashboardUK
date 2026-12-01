@@ -131,6 +131,10 @@ Enable Banking (free "Restricted Production" AIS access, personal-use, no FCA re
 
 The user wants the app to look like the real (defunct) Money Dashboard, close match, applied globally. Done at the token level: accent colors (blue/purple → green), self-hosted Nunito Sans (their confirmed actual typeface), and the logo mark (black rounded-square with a three-bar glyph) across the sidebar and login screen; the real authenticated sign-in screen had no styling at all before this and was rebuilt using the existing Button/Input components. Deliberately not done: page-by-page layout changes to match specific Money Dashboard screens (budget progress bars, bills schedule view, analytics breakdown, etc.) — the user has now made this the next goal, explicitly excluding the Investments section from that effort.
 
+## Shell chrome fixed to match Money Dashboard — 1 December 2026
+
+User feedback on the first restyle pass: "it looks nothing like moneydashboard." Correct — colors/font/logo were token-level only; the page chrome (a persistent left sidebar with grouped nav sections) was still a generic admin-dashboard layout, nothing like Money Dashboard's edge-to-edge, no-side-rail design. Replaced with a sticky top header + horizontally-scrollable pill-tab row (desktop); mobile bottom nav unchanged. Also now explicitly a full "clone" target, not just "inspired by" — biggest remaining feature gap toward that is the missing Budgets/Spending Plan page. Fixed two stale "the sidebar" strings in the onboarding tour, and a same-accessible-name collision between the new header's sign-out button and the separate debt-workspace shell's own sign-out button that broke 2 e2e specs. Full suite (unit + full e2e on laptop layout) green after the fix.
+
 ## Published to origin/main — 1 December 2026
 
 Three commits pushed directly to `main` on explicit request: the test-resumption bug fixes, the Enable Banking scaffolding, and the visual restyle. Fast-forward, no divergence from origin. Working tree was clean before pushing; `.uk-work/` (all generated secrets) stayed gitignored throughout.
