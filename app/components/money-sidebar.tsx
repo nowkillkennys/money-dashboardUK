@@ -31,7 +31,7 @@ import {
   X,
   Scale,
   MessageSquare,
-  CircleDollarSign,
+  Menu,
 } from "lucide-react";
 
 const navSections = [
@@ -303,8 +303,8 @@ export function MoneySidebar({
             className={cn("flex min-w-0 items-center gap-3", collapsed && "justify-center")}
             title={collapsed ? "Money" : undefined}
           >
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent-purple text-text-on-accent shadow-sm">
-              <CircleDollarSign className="h-5 w-5" />
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-text-primary text-bg-main shadow-sm">
+              <Menu className="h-5 w-5" />
             </span>
             {!collapsed && (
               <span className="min-w-0">

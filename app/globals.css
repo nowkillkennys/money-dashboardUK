@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Self-hosted so the Docker production build (which runs with --network=none)
+   never needs to fetch a font at build time. Single variable file covers
+   400-800; see public/fonts/nunito-sans/. */
+@font-face {
+  font-family: "Nunito Sans";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("/fonts/nunito-sans/NunitoSans-Variable.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light;
   --bg-main: #f6f5f2;
@@ -14,9 +25,13 @@
 
   --border-subtle: rgba(22, 24, 29, 0.1);
 
-  --accent-blue: #315fd6;
-  --accent-purple: #3f63d8;
-  --accent-pink: #c36f55;
+  /* Money Dashboard's identity is black + one vivid brand green, with a
+     warm coral reserved for budget/spend warnings (not a third brand hue) -
+     accent-blue/accent-purple both become green variants rather than
+     renaming every call site that references them. */
+  --accent-blue: #1aae5c;
+  --accent-purple: #0e9f6e;
+  --accent-pink: #e2574c;
   --status-positive: #2f8c78;
   --status-positive-soft: rgba(47, 140, 120, 0.1);
   --status-warning: #b7654b;
@@ -50,9 +65,9 @@
 
   --border-subtle: rgba(244, 246, 250, 0.1);
 
-  --accent-blue: #8fa8ff;
-  --accent-purple: #91a9ff;
-  --accent-pink: #efa087;
+  --accent-blue: #34d399;
+  --accent-purple: #4ade80;
+  --accent-pink: #f0776b;
   --status-positive: #70bea8;
   --status-positive-soft: rgba(112, 190, 168, 0.12);
   --status-warning: #e49a7b;
@@ -82,7 +97,13 @@ html,
 body {
   background: var(--bg-main);
   color: var(--text-primary);
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Arial", "Segoe UI", sans-serif;
+  font-family:
+    "Nunito Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "Arial",
+    sans-serif;
   overflow-x: hidden;
   width: 100%;
 }

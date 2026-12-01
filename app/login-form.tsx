@@ -2,7 +2,9 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useAuth } from "./auth-provider";
-import { Lock, KeyRound, Delete, Loader2, CircleDollarSign, ShieldCheck } from "lucide-react";
+import { Lock, KeyRound, Delete, Loader2, Menu, ShieldCheck } from "lucide-react";
+import { Button } from "./components/ui/button";
+import { Input } from "./components/ui/input";
 
 const PIN_LENGTH = 6;
 
@@ -19,61 +21,66 @@ export function CredentialsLoginForm({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">
-      <p className="text-sm text-text-secondary">Money · Private local dashboard</p>
-      <h1 className="my-4 text-3xl font-semibold">Sign in</h1>
-      <p className="mb-6 text-sm text-text-secondary">
-        Use your local account. Accounts are provisioned by the administrator.
-      </p>
-      <form
-        className="space-y-4"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          const values = new FormData(event.currentTarget);
-          setBusy(true);
-          setError("");
-          try {
-            await onSubmit(String(values.get("username")), String(values.get("password")));
-          } catch (error) {
-            setError(error instanceof Error ? error.message : "Sign in failed");
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <label className="block">
-          Username
-          <input
-            className="money-input mt-1 w-full"
-            name="username"
-            autoComplete="username"
-            required
-            maxLength={64}
-          />
-        </label>
-        <label className="block">
-          Password
-          <input
-            className="money-input mt-1 w-full"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            maxLength={256}
-          />
-        </label>
-        <button className="money-btn-primary w-full" disabled={busy}>
-          {busy ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
-      {error && (
-        <p role="alert" className="mt-4 text-red-500">
-          {error}
+    <main className="flex min-h-screen items-center justify-center bg-bg-main p-6">
+      <div className="money-surface w-full max-w-md p-8">
+        <div className="mb-6 flex items-center gap-3">
+          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-text-primary text-bg-main">
+            <Menu className="h-5 w-5" />
+          </span>
+          <p className="text-sm font-medium text-text-secondary">Money · Private local dashboard</p>
+        </div>
+        <h1 className="mb-2 text-3xl font-bold tracking-[-0.03em]">Sign in</h1>
+        <p className="mb-6 text-sm text-text-secondary">
+          Use your local account. Accounts are provisioned by the administrator.
         </p>
-      )}
-      <a href="http://localhost:13021/demo" className="mt-6 text-sm underline">
-        Open the separate synthetic demo
-      </a>
+        <form
+          className="space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const values = new FormData(event.currentTarget);
+            setBusy(true);
+            setError("");
+            try {
+              await onSubmit(String(values.get("username")), String(values.get("password")));
+            } catch (error) {
+              setError(error instanceof Error ? error.message : "Sign in failed");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <div>
+            <label htmlFor="login-username" className="mb-1.5 block text-sm font-semibold">
+              Username
+            </label>
+            <Input id="login-username" name="username" autoComplete="username" required maxLength={64} />
+          </div>
+          <div>
+            <label htmlFor="login-password" className="mb-1.5 block text-sm font-semibold">
+              Password
+            </label>
+            <Input
+              id="login-password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              maxLength={256}
+            />
+          </div>
+          <Button className="w-full" disabled={busy}>
+            {busy ? "Signing in…" : "Sign in"}
+          </Button>
+        </form>
+        {error && (
+          <p role="alert" className="mt-4 text-sm text-red-500">
+            {error}
+          </p>
+        )}
+        <a href="http://localhost:13021/demo" className="mt-6 block text-sm text-text-secondary underline">
+          Open the separate synthetic demo
+        </a>
+      </div>
     </main>
   );
 }
@@ -205,8 +212,8 @@ function PinLoginForm() {
       <div className="money-surface grid w-full max-w-4xl overflow-hidden lg:grid-cols-[1.05fr_0.95fr]">
         <div className="relative hidden min-h-[640px] flex-col justify-between overflow-hidden bg-text-primary p-10 text-bg-main lg:flex">
           <div className="relative z-10 flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-bg-main text-text-primary">
-              <CircleDollarSign className="h-5 w-5" />
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-bg-main text-text-primary">
+              <Menu className="h-5 w-5" />
             </span>
             <div>
               <p className="text-base font-semibold tracking-[-0.03em]">Money</p>
@@ -232,8 +239,8 @@ function PinLoginForm() {
         <div className="flex min-h-[600px] items-center p-7 sm:p-12">
           <div className="mx-auto w-full max-w-xs">
             <div className="mb-8">
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-bg-elevated text-accent-purple lg:hidden">
-                <CircleDollarSign className="h-6 w-6" />
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-text-primary text-bg-main lg:hidden">
+                <Menu className="h-6 w-6" />
               </div>
               <div className="mb-5 hidden h-11 w-11 items-center justify-center rounded-full bg-bg-elevated text-accent-purple lg:flex">
                 <Icon className="h-5 w-5" />
